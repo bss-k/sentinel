@@ -1,6 +1,6 @@
 import pytest
-from fake_osv import advisory
 
+from sentinel.fakes import advisory
 from sentinel.osv import Advisory, Range
 from sentinel.semver import applicable_fix, is_prerelease, parse, range_fix
 
@@ -79,3 +79,30 @@ def test_applicable_fix_matches_package():
     assert applicable_fix(adv, "lodash", "4.17.20") == "4.17.21"
     assert applicable_fix(adv, "lodash", "4.17.21") is None
     assert applicable_fix(adv, "underscore", "4.17.20") is None
+
+
+def test_affects_checks_every_range_and_listed_version():
+    from sentinel.osv import Advisory
+
+    adv = Advisory.from_osv(
+        {
+            "id": "GHSA-x",
+            "affected": [
+                {
+                    "package": {"ecosystem": "npm", "name": "qs"},
+                    "ranges": [
+                        {"type": "SEMVER", "events": [{"introduced": "6.7.0"}, {"fixed": "6.7.3"}]},
+                        {"type": "SEMVER", "events": [{"introduced": "6.9.0"}, {"fixed": "6.9.7"}]},
+                    ],
+                    "versions": ["5.0.0"],
+                }
+            ],
+        }
+    )
+    from sentinel.semver import affects
+
+    assert (
+        affects(adv, "qs", "6.7.1") and affects(adv, "qs", "6.9.6") and affects(adv, "qs", "5.0.0")
+    )
+    assert not affects(adv, "qs", "6.8.0") and not affects(adv, "qs", "6.7.3")
+    assert not affects(adv, "other", "6.7.1")

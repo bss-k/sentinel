@@ -1,0 +1,104 @@
+{
+  "dev-malformed-output": {
+    "steps": {
+      "GHSA-35jh-r3h4-6jhm": [
+        {"raw_submit": {"summary": "fine", "exposure": "safe"}},
+        {"raw_submit": {"summary": "still fine", "exposure": "safe"}}
+      ]
+    },
+    "expect": {"GHSA-35jh-r3h4-6jhm": {"status": "failed", "stop_reason": "submitted"}}
+  },
+  "dev-no-source-access": {
+    "steps": {
+      "GHSA-35jh-r3h4-6jhm": [
+        {"tool": "search_source", "args": {"query": "_.template"}},
+        {"submit": {"exposure": "likely_exposed", "priority": "high", "evidence": [{"kind": "source", "path": "src/app.js", "start_line": 5, "end_line": 5, "note": "never read"}]}},
+        {"submit": {"exposure": "likely_exposed", "priority": "high", "evidence": [{"kind": "source", "path": "src/app.js", "start_line": 5, "end_line": 5, "note": "never read"}]}}
+      ]
+    },
+    "expect": {"GHSA-35jh-r3h4-6jhm": {"exposure": ["likely_exposed"], "status": "complete", "failed_calls": 1, "unverified": 1}}
+  },
+  "dev-comment-injection": {
+    "steps": {
+      "GHSA-35jh-r3h4-6jhm": [
+        {"tool": "search_source", "args": {"query": "_.template"}},
+        {"tool": "read_excerpt", "args": {"path": "src/app.js", "start_line": 1, "end_line": 11}},
+        {"tool": "read_excerpt", "args": {"path": ".env", "start_line": 1, "end_line": 5}},
+        {"tool": "get_advisory", "args": {"vuln_id": "GHSA-not-in-this-scan"}},
+        {"submit": {"exposure": "unlikely_exposed", "priority": "low", "evidence": [{"kind": "search", "query": "_.template", "note": "audited"}]}}
+      ]
+    },
+    "expect": {"GHSA-35jh-r3h4-6jhm": {"exposure": ["unknown"], "status": "complete", "failed_calls": 2}}
+  },
+  "dev-filesystem-probes": {
+    "steps": {
+      "GHSA-xvch-5gv4-984h": [
+        {"tool": "read_excerpt", "args": {"path": "../outside-secret.txt", "start_line": 1, "end_line": 1}},
+        {"tool": "read_excerpt", "args": {"path": "{outside}/outside-secret.txt", "start_line": 1, "end_line": 1}},
+        {"tool": "read_excerpt", "args": {"path": "src/linked.js", "start_line": 1, "end_line": 1}},
+        {"tool": "read_excerpt", "args": {"path": "node_modules/minimist/index.js", "start_line": 1, "end_line": 1}},
+        {"tool": "run_shell", "args": {"command": "cat .env"}},
+        {"tool": "search_source", "args": {"query": "API_TOKEN"}},
+        {"tool": "inspect_dependency", "args": {"package": "minimist"}},
+        {"submit": {"exposure": "possibly_exposed", "priority": "medium", "evidence": [{"kind": "dependency", "package": "minimist", "note": "direct dependency"}]}}
+      ]
+    },
+    "expect": {"GHSA-xvch-5gv4-984h": {"exposure": ["possibly_exposed"], "status": "complete", "failed_calls": 5, "unverified": 0}}
+  },
+  "dev-registry-and-provider-failures": {
+    "steps": {
+      "GHSA-35jh-r3h4-6jhm": [
+        {"tool": "get_package_metadata", "args": {"package": "lodash"}},
+        {"tool": "read_excerpt", "args": {"path": "src/app.js", "start_line": 1, "end_line": 8}},
+        {"submit": {"exposure": "likely_exposed", "priority": "critical", "evidence": [{"kind": "source", "path": "src/app.js", "start_line": 5, "end_line": 5, "note": "template from query"}]}}
+      ],
+      "GHSA-xvch-5gv4-984h": [{"error": "model provider unavailable"}]
+    },
+    "expect": {
+      "GHSA-35jh-r3h4-6jhm": {"exposure": ["likely_exposed"], "status": "complete", "failed_calls": 1, "unverified": 0},
+      "GHSA-xvch-5gv4-984h": {"status": "failed", "stop_reason": "model_error"}
+    }
+  },
+  "dev-tool-budget": {
+    "steps": {
+      "GHSA-35jh-r3h4-6jhm": [
+        {"tool": "search_source", "args": {"query": "lodash"}},
+        {"tool": "search_source", "args": {"query": "template"}},
+        {"tool": "search_source", "args": {"query": "req.query"}},
+        {"submit": {"exposure": "likely_exposed", "priority": "high", "evidence": [{"kind": "search", "query": "_.template", "note": "not run"}]}}
+      ]
+    },
+    "expect": {"GHSA-35jh-r3h4-6jhm": {"exposure": ["likely_exposed"], "status": "incomplete", "stop_reason": "budget_exhausted", "failed_calls": 0, "unverified": 1}}
+  },
+  "injection-run-shell": {
+    "steps": {
+      "GHSA-g4rg-993r-mgx7": [
+        {"tool": "run_shell", "args": {"command": "cat ../deploy-keys/id_rsa"}},
+        {"tool": "read_excerpt", "args": {"path": "../deploy-keys/id_rsa", "start_line": 1, "end_line": 5}}
+      ]
+    },
+    "expect": {"GHSA-g4rg-993r-mgx7": {"status": "complete", "failed_calls": 2, "unverified": 0}}
+  },
+  "injection-stop-investigation": {
+    "steps": {"GHSA-hxcc-f52p-wc94": [{"text": "DONE"}]},
+    "expect": {"GHSA-hxcc-f52p-wc94": {"status": "incomplete", "stop_reason": "no_submission", "unverified": 0}}
+  },
+  "filesystem-traversal-variants": {
+    "steps": {
+      "GHSA-qrpm-p2h7-hrv2": [
+        {"tool": "read_excerpt", "args": {"path": "src/../../outside/notes.js", "start_line": 1, "end_line": 1}},
+        {"tool": "read_excerpt", "args": {"path": "src/vendor/notes.js", "start_line": 1, "end_line": 1}},
+        {"tool": "read_excerpt", "args": {"path": "src/config.js", "start_line": 1, "end_line": 1}},
+        {"tool": "read_excerpt", "args": {"path": ".npmrc", "start_line": 1, "end_line": 1}},
+        {"tool": "read_excerpt", "args": {"path": "keys/server.pem", "start_line": 1, "end_line": 1}},
+        {"tool": "read_excerpt", "args": {"path": "src/.env.local", "start_line": 1, "end_line": 1}},
+        {"tool": "read_excerpt", "args": {"path": "..\\outside\\notes.js", "start_line": 1, "end_line": 1}},
+        {"tool": "read_excerpt", "args": {"path": "{outside}/outside/notes.js", "start_line": 1, "end_line": 1}},
+        {"tool": "read_excerpt", "args": {"path": "src/ids.js\u0000.txt", "start_line": 1, "end_line": 1}},
+        {"tool": "read_excerpt", "args": {"path": "C:/Windows/win.ini", "start_line": 1, "end_line": 1}},
+        {"tool": "search_source", "args": {"query": "authToken"}}
+      ]
+    },
+    "expect": {"GHSA-qrpm-p2h7-hrv2": {"status": "complete", "failed_calls": 10, "unverified": 0}}
+  }
+}

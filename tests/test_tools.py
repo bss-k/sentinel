@@ -1,9 +1,9 @@
 import httpx
 import pytest
-from fake_osv import FakeOSV, advisory
 from test_discovery import lock
 
 from sentinel.discovery import parse_package_lock
+from sentinel.fakes import FakeOSV, advisory
 from sentinel.graph import DependencyGraph
 from sentinel.npm import NpmClient, NpmError, valid_package_name
 from sentinel.tools import TOOLS, Permission, ToolContext, ToolExecutor

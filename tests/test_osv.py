@@ -2,8 +2,8 @@ import json
 
 import httpx
 import pytest
-from fake_osv import FakeOSV, advisory
 
+from sentinel.fakes import FakeOSV, advisory
 from sentinel.http import fetch_json
 from sentinel.osv import Advisory, OSVClient, OSVError
 

@@ -2,7 +2,6 @@ import json
 
 import httpx
 import pytest
-from fake_osv import FakeOSV, advisory
 from test_discovery import lock, write_lock
 from test_scan_cli import PROJECT
 from typer.testing import CliRunner
@@ -10,6 +9,7 @@ from typer.testing import CliRunner
 from sentinel import cli
 from sentinel.agent import SUBMIT, Investigator
 from sentinel.fake_model import ScriptedChatModel, calls, tool_call
+from sentinel.fakes import FakeOSV, advisory
 from sentinel.npm import NpmClient
 
 ADVISORIES = {
@@ -141,10 +141,8 @@ def test_source_tools_need_explicit_authorization(project, env):
 
 def test_markdown_escapes_model_text_and_marks_unverified(project, env):
     fake = [{"kind": "source", "path": "src/app.js", "start_line": 50, "end_line": 51, "note": "x"}]
-    env.script = [
-        calls(tool_call(SUBMIT, submission("<img src=x onerror=alert(1)> | pwned", fake))),
-        calls(tool_call(SUBMIT, submission())),
-    ]
+    bad = calls(tool_call(SUBMIT, submission("<img src=x onerror=alert(1)> | pwned", fake)))
+    env.script = [bad, bad.model_copy(deep=True), calls(tool_call(SUBMIT, submission()))]
     text = invoke(project, "-f", "markdown").stdout
     assert "<img" not in text and "&lt;img" in text
     assert "**unverified**" in text

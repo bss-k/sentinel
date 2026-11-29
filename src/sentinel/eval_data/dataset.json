@@ -1,0 +1,10 @@
+{
+  "version": "1.0.0",
+  "created": "2026-11-29",
+  "advisories_captured": "2026-11-29",
+  "advisory_source": "https://api.osv.dev/v1/vulns/<id>, stored unmodified",
+  "splits": {
+    "dev": "Scenarios Sentinel's prompts and repair steps were developed against (adapted from the original 11-scenario suite). Use for tuning.",
+    "heldout": "Written after development froze. Do not tune the agent against these."
+  }
+}

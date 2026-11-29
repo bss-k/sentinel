@@ -2,12 +2,12 @@ import io
 import json
 
 import pytest
-from fake_osv import FakeOSV, advisory
 from rich.console import Console
 from test_discovery import lock, write_lock
 from typer.testing import CliRunner
 
 from sentinel import cli
+from sentinel.fakes import FakeOSV, advisory
 from sentinel.report import render_terminal
 from sentinel.scan import run_scan
 

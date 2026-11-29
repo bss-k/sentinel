@@ -7,6 +7,7 @@ analysis: when one fails, its finding keeps the authoritative facts and is marke
 import time
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from langchain_core.language_models import BaseChatModel
 from pydantic import BaseModel
@@ -24,6 +25,8 @@ DEFAULT_MAX_FINDINGS = 10
 DEFAULT_LIMITS = Limits()
 
 Progress = Callable[[int, int, Finding], None]
+# (context, permissions, limits) -> anything with investigate(finding) -> InvestigationResult
+MakeInvestigator = Callable[[ToolContext, frozenset[Permission], Limits], Any]
 
 
 class InvestigationStats(BaseModel):
@@ -60,19 +63,25 @@ def run_investigation(
     *,
     osv: OSVClient,
     npm: NpmClient,
-    model: BaseChatModel,
+    model: BaseChatModel | None,
     model_name: str,
     allow_source: bool,
     max_findings: int = DEFAULT_MAX_FINDINGS,
     limits: Limits = DEFAULT_LIMITS,
     on_progress: Progress | None = None,
+    make_investigator: MakeInvestigator | None = None,
 ) -> InvestigationReport:
+    """Scan, then investigate findings. `make_investigator` swaps in another approach
+    (the evaluation baselines); by default the LangGraph agent is used with `model`."""
     started = time.perf_counter()
     discovery = discover(root)
     scan = run_scan(root, osv, discovery)
     advisory_ids = {i for f in scan.findings for i in (f.advisory.id, *f.advisory.aliases)}
     context = ToolContext.create(root, discovery.lockfiles, advisory_ids, osv, npm)
-    investigator = Investigator(model, context, permissions_for(allow_source), limits)
+    if make_investigator is None:
+        investigator = Investigator(model, context, permissions_for(allow_source), limits)
+    else:
+        investigator = make_investigator(context, permissions_for(allow_source), limits)
 
     results: list[InvestigationResult] = []
     to_run = min(max_findings, len(scan.findings))

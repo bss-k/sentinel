@@ -68,6 +68,17 @@ def range_fix(rng: Range, installed: str) -> tuple[bool, str | None]:
     return inside, None
 
 
+def affects(advisory: Advisory, package: str, version: str) -> bool:
+    """Whether the advisory lists this npm package version as affected."""
+    for affected in advisory.affected:
+        ref = affected.package
+        if ref is None or ref.ecosystem != ECOSYSTEM or ref.name != package:
+            continue
+        if version in affected.versions or any(range_fix(r, version)[0] for r in affected.ranges):
+            return True
+    return False
+
+
 def applicable_fix(advisory: Advisory, package: str, installed: str) -> str | None:
     """The patched version on the installed version's release line, if the advisory has one."""
     for affected in advisory.affected:

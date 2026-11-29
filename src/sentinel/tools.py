@@ -443,6 +443,15 @@ TOOLS: tuple[ToolSpec, ...] = (
 # ---- executor -------------------------------------------------------------------------
 
 
+def _small_json(value: object, limit: int = 2000) -> dict | None:
+    if not isinstance(value, dict):
+        return None
+    try:
+        return value if len(json.dumps(value)) <= limit else None
+    except (TypeError, ValueError):
+        return None
+
+
 class ToolResult(BaseModel):
     tool: str
     ok: bool
@@ -459,6 +468,7 @@ class ToolCall(BaseModel):
     error_kind: ErrorKind | None = None
     detail: str | None = None
     duration_ms: float
+    arguments: dict | None = None  # as requested by the model; None if not a small JSON object
 
 
 class ToolExecutor:
@@ -495,6 +505,7 @@ class ToolExecutor:
                 error_kind=result.error_kind,
                 detail=detail,
                 duration_ms=round((time.perf_counter() - started) * 1000, 3),
+                arguments=_small_json(arguments),
             )
         )
         return result

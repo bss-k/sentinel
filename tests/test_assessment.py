@@ -1,10 +1,10 @@
 import copy
 
 import pytest
-from fake_osv import advisory
 
 from sentinel.assessment import AgentAssessment, build_assessment
 from sentinel.evidence import EvidenceLedger
+from sentinel.fakes import advisory
 from sentinel.osv import Advisory
 from sentinel.scan import Finding, InstalledPackage
 

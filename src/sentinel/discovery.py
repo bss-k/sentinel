@@ -19,6 +19,8 @@ DECLARATION_FIELDS = (
     "optionalDependencies",
     "peerDependencies",
 )
+# An installed package's devDependencies are never installed, so they are not edges.
+INSTALLED_EDGE_FIELDS = ("dependencies", "optionalDependencies", "peerDependencies")
 
 
 class Dependency(BaseModel):
@@ -31,6 +33,7 @@ class Dependency(BaseModel):
     dev: bool
     optional: bool
     resolved: str | None = None
+    depends_on: tuple[str, ...] = ()  # install paths this package's own dependencies resolve to
 
 
 class Lockfile(BaseModel):
@@ -159,6 +162,7 @@ def parse_package_lock(data: object, path: str) -> tuple[Lockfile, list[Discover
                 # devOptional: needed by dev deps and optionally by prod, so it may ship.
                 optional=entry.get("optional") is True or entry.get("devOptional") is True,
                 resolved=resolved if isinstance(resolved, str) else None,
+                depends_on=_edges(packages, key, entry, INSTALLED_EDGE_FIELDS),
             )
         )
     workspaces = sorted(k for k in packages if k and not _is_installed(k))
@@ -180,17 +184,23 @@ def _direct_paths(packages: dict) -> set[str]:
     """Install paths of packages declared by the root project or one of its workspaces."""
     direct: set[str] = set()
     for key, entry in packages.items():
-        if _is_installed(key) or not isinstance(entry, dict):
-            continue
-        for field in DECLARATION_FIELDS:
-            declared = entry.get(field)
-            if not isinstance(declared, dict):
-                continue
-            for name in declared:
-                target = _resolve(packages, key, name)
-                if target is not None:
-                    direct.add(target)
+        if not _is_installed(key) and isinstance(entry, dict):
+            direct.update(_edges(packages, key, entry, DECLARATION_FIELDS))
     return direct
+
+
+def _edges(packages: dict, key: str, entry: dict, fields: tuple[str, ...]) -> tuple[str, ...]:
+    """Resolved install paths of the names entry declares in fields; unresolved ones are dropped."""
+    targets: list[str] = []
+    for field in fields:
+        declared = entry.get(field)
+        if not isinstance(declared, dict):
+            continue
+        for name in declared:
+            target = _resolve(packages, key, name) if isinstance(name, str) else None
+            if target is not None and target not in targets:
+                targets.append(target)
+    return tuple(targets)
 
 
 def _resolve(packages: dict, from_key: str, name: str) -> str | None:

@@ -5,20 +5,15 @@ terminal output never interprets Rich markup from data, and Markdown output esca
 """
 
 import html
-import re
 
 from rich.console import Console
 from rich.table import Table
 from rich.text import Text
 
 from sentinel.scan import Finding, ScanReport
+from sentinel.text import clean
 
-_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 _SEVERITY_STYLE = {"CRITICAL": "bold red", "HIGH": "red", "MODERATE": "yellow", "LOW": "cyan"}
-
-
-def clean(value: str | None) -> str:
-    return _CONTROL.sub("", value or "")
 
 
 def _scope(finding: Finding) -> str:
@@ -27,7 +22,7 @@ def _scope(finding: Finding) -> str:
 
 
 def _fix(finding: Finding) -> str:
-    return ", ".join(finding.fixed_versions) or "none listed"
+    return finding.recommended_fix or ", ".join(finding.fixed_versions) or "none listed"
 
 
 def render_json(report: ScanReport) -> str:

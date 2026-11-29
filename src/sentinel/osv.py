@@ -5,21 +5,21 @@ nothing in them is ever executed or interpreted as instructions.
 """
 
 import re
-import time
 from collections.abc import Iterable
 
 import httpx
 from pydantic import BaseModel, ValidationError
 
+from sentinel.http import ExternalServiceError, fetch_json
+
 OSV_API = "https://api.osv.dev/v1"
 ECOSYSTEM = "npm"
 BATCH_SIZE = 1000  # OSV querybatch limit
-MAX_ATTEMPTS = 3
 TIMEOUT = httpx.Timeout(30.0)
 VULN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,99}")
 
 
-class OSVError(RuntimeError):
+class OSVError(ExternalServiceError):
     """The OSV API could not be reached or returned an unusable response."""
 
 
@@ -156,22 +156,11 @@ class OSVClient:
         return self._advisories[vuln_id]
 
     def _request(self, method: str, path: str, **kwargs) -> object:
-        last_error = "unknown error"
-        for attempt in range(MAX_ATTEMPTS):
-            if attempt:
-                time.sleep(self._retry_delay * 2**attempt)
-            try:
-                response = self._client.request(method, self._base_url + path, **kwargs)
-            except httpx.HTTPError as exc:
-                last_error = f"{type(exc).__name__}: {exc}"
-                continue
-            if response.status_code == 429 or response.status_code >= 500:
-                last_error = f"HTTP {response.status_code}"
-                continue
-            if response.status_code != 200:
-                raise OSVError(f"{method} {path} failed: HTTP {response.status_code}")
-            try:
-                return response.json()
-            except ValueError as exc:
-                raise OSVError(f"{method} {path} returned invalid JSON") from exc
-        raise OSVError(f"{method} {path} failed after {MAX_ATTEMPTS} attempts: {last_error}")
+        return fetch_json(
+            self._client,
+            method,
+            self._base_url + path,
+            error=OSVError,
+            retry_delay=self._retry_delay,
+            **kwargs,
+        )

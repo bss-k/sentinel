@@ -4,6 +4,7 @@ import httpx
 import pytest
 from fake_osv import FakeOSV, advisory
 
+from sentinel.http import fetch_json
 from sentinel.osv import Advisory, OSVClient, OSVError
 
 
@@ -93,3 +94,12 @@ def test_mismatched_result_count_rejected():
     client = OSVClient(httpx.Client(transport=transport), retry_delay=0)
     with pytest.raises(OSVError, match="unexpected number"):
         client.query([("x", "1")])
+
+
+def test_oversized_response_rejected():
+
+    client = httpx.Client(
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, json={"a": "b" * 50}))
+    )
+    with pytest.raises(OSVError, match="exceeds"):
+        fetch_json(client, "GET", "https://x/y", error=OSVError, max_bytes=10)

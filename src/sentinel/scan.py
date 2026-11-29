@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 from sentinel.discovery import DiscoveryIssue, discover
 from sentinel.osv import Advisory, OSVClient
+from sentinel.semver import applicable_fix
 
 SEVERITY_RANK = {"CRITICAL": 0, "HIGH": 1, "MODERATE": 2, "MEDIUM": 2, "LOW": 3}
 NON_REGISTRY_PREFIXES = ("git+", "git:", "github:", "file:")
@@ -25,7 +26,8 @@ class InstalledPackage(BaseModel):
 class Finding(BaseModel):
     package: InstalledPackage
     advisory: Advisory
-    fixed_versions: list[str]
+    fixed_versions: list[str]  # every patched version the advisory lists, all release lines
+    recommended_fix: str | None = None  # the patched version on the installed release line
 
     @property
     def severity(self) -> str | None:
@@ -85,7 +87,10 @@ def run_scan(root: Path, osv: OSVClient) -> ScanReport:
                 continue
             findings.append(
                 Finding(
-                    package=pkg, advisory=advisory, fixed_versions=advisory.fixed_versions(name)
+                    package=pkg,
+                    advisory=advisory,
+                    fixed_versions=advisory.fixed_versions(name),
+                    recommended_fix=applicable_fix(advisory, name, version),
                 )
             )
 

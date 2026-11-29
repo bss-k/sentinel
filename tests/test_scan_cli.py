@@ -60,6 +60,7 @@ def test_run_scan_merges_installs_and_orders_by_severity(project):
     assert lodash.package.paths == ["node_modules/lodash", "node_modules/safe/node_modules/lodash"]
     assert lodash.package.direct and not lodash.package.dev
     assert lodash.fixed_versions == ["4.17.21"]
+    assert lodash.recommended_fix == "4.17.21"
     assert report.findings[1].package.dev
     assert report.withdrawn_skipped == ["GHSA-gone"]
     assert report.packages_scanned == 3  # lodash, safe, mocha; the git dep is not queried

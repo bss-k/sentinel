@@ -39,7 +39,15 @@ from sentinel.text import clean, truncate
 from sentinel.tools import Permission, ToolCall, ToolContext, ToolExecutor, ToolResult, ToolSpec
 
 SUBMIT = "submit_assessment"
-StopReason = Literal["submitted", "budget_exhausted", "turn_limit", "no_submission", "model_error"]
+StopReason = Literal[
+    "submitted",
+    "budget_exhausted",
+    "turn_limit",
+    "no_submission",
+    "model_error",
+    "internal_error",
+    "not_run",
+]
 
 SYSTEM_PROMPT = f"""\
 You are Sentinel, a software security investigator. You assess whether one known

@@ -4,7 +4,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from sentinel.discovery import DiscoveryIssue, discover
+from sentinel.discovery import DiscoveryIssue, DiscoveryResult, discover
 from sentinel.osv import Advisory, OSVClient
 from sentinel.semver import applicable_fix
 
@@ -44,8 +44,8 @@ class ScanReport(BaseModel):
     withdrawn_skipped: list[str] = []
 
 
-def run_scan(root: Path, osv: OSVClient) -> ScanReport:
-    discovery = discover(root)
+def run_scan(root: Path, osv: OSVClient, discovery: DiscoveryResult | None = None) -> ScanReport:
+    discovery = discovery or discover(root)
     issues = list(discovery.issues)
     packages: dict[tuple[str, str, str], InstalledPackage] = {}
 

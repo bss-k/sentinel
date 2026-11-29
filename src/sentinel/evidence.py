@@ -89,6 +89,10 @@ class EvidenceLedger:
             self.advisories.update(output["aliases"])
         elif tool == "inspect_dependency":
             self.dependencies.add(output["package"])
+            # models also cite "name@version"; accept only versions the tool reported
+            self.dependencies.update(
+                f"{output['package']}@{i['version']}" for i in output.get("installs", [])
+            )
         elif tool == "get_package_metadata":
             self.metadata.add(output["package"])
 

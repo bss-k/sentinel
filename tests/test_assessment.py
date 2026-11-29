@@ -188,3 +188,13 @@ def test_model_schema_is_exportable():
     assert (
         "unlikely_exposed" in str(schema) and "safe" not in schema["properties"]["exposure"]["enum"]
     )
+
+
+def test_dependency_citation_with_installed_version_is_verified():
+    from sentinel.evidence import DependencyEvidence
+
+    led = EvidenceLedger()
+    led.record("inspect_dependency", {"package": "minimist", "installs": [{"version": "1.2.5"}]})
+    cite = lambda p: DependencyEvidence(package=p, note="n")  # noqa: E731
+    assert led.verify(cite("minimist")) and led.verify(cite("minimist@1.2.5"))
+    assert not led.verify(cite("minimist@9.9.9"))

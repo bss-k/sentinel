@@ -39,6 +39,10 @@ def steps(*pairs) -> list[CheckedRemediation]:
         ([("Upgrade express", "4.17.2")], False),  # parent too old
         ([("Add input validation", None)], False),  # no upgrade at all
         ([("Upgrade qs", "6.7.3"), ("Upgrade qs", "6.8.0")], False),  # one bad step spoils it
+        # a parent mentioned in passing does not own the version (seen in a live run)
+        ([("Upgrade qs to 6.7.3, or update express so it pulls it in", "6.7.3")], True),
+        ([("If express pins qs, update express or install qs@6.7.3", "6.7.3")], True),
+        ([("If express pins qs, update express to 4.17.2", "4.17.2")], False),
     ],
 )
 def test_remediation_rules(pairs, correct):

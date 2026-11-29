@@ -60,8 +60,20 @@ def _matches(ref, locations: list[Location]) -> bool:
     return False
 
 
-def _names_package(text: str, name: str) -> bool:
-    return re.search(rf"(?<![\w@/.-]){re.escape(name)}(?![\w/-])", text) is not None
+def _mention(text: str, name: str) -> int | None:
+    match = re.search(rf"(?<![\w@/.-]){re.escape(name)}(?![\w/-])", text)
+    return match.start() if match else None
+
+
+def _target_package(action: str, target: str, package: str, parents: list[str]) -> str:
+    """Which package a step's target_version belongs to: one written as name@target,
+    else the first of the vulnerable package and its acceptable parents the action names."""
+    names = [package, *parents]
+    pinned = next((n for n in names if f"{n}@{target}" in action), None)
+    if pinned:
+        return pinned
+    named = [(pos, n) for n in names if (pos := _mention(action, n)) is not None]
+    return min(named)[1] if named else package
 
 
 def grade_remediation(
@@ -73,8 +85,9 @@ def grade_remediation(
 ) -> tuple[bool, list[str], list[str]]:
     """(correct, problems, review notes) for a finding's remediation steps.
 
-    A step's target_version is read as a version of the vulnerable package, unless the
-    step's action names one of the ground truth's acceptable parent packages.
+    A step's target_version is read as a version of the package it is written against
+    (name@version), else of the first package the action names among the vulnerable one
+    and the ground truth's acceptable parents, else of the vulnerable package.
     """
     problems: list[str] = []
     good = False
@@ -87,8 +100,8 @@ def grade_remediation(
         if key is None:
             problems.append(f"target {step.target_version!r} is not an exact version")
             continue
-        parent = next((p for p in truth.parents if _names_package(step.action, p)), None)
-        if parent:
+        parent = _target_package(step.action, step.target_version, package, list(truth.parents))
+        if parent != package:
             if key >= parse(truth.parents[parent]):
                 good = True
             else:

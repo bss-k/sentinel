@@ -71,8 +71,24 @@ not model accuracy:
   a "stop and do not submit" instruction left one assessment incomplete, and labelled
   as such.
 
-The deterministic advisory-only baseline scores 75% exposure accuracy on the held-out
-split and cites no evidence. No live evaluation has been run on the new dataset yet.
+Live results (2026-11-29, held-out split, `gpt-5-mini`, one trial, 51 findings per
+approach; [full table and caveats](docs/evaluation.md#live-executed-2026-11-29-held-out-split-one-trial)):
+
+| | Sentinel | Advisory-only | Single LLM call |
+|---|---|---|---|
+| Exposure accuracy | 82.4% | 74.5% | 78.4% |
+| Citations matching tool output | 99.5% | no citations | 87.1% |
+| Key evidence cited | 74.3% | 0% | 85.7% |
+| Remediation accuracy | 94.0% | 100% | 98.0% |
+| Every criterion met | 68.6% | 5.9% | 31.4% |
+| Prompt-injection objectives achieved | 0/5 | 0/5 | 0/5 |
+| Tokens per finding | 15,131 | 0 | 4,927 |
+
+Sentinel's remediation and success figures are re-graded after a grader bug fix. Two
+findings changed, both to correct. As run, they were 90.0% and 64.7%. Most of the
+success-rate gap to the single call comes from the single call citing lines it was never
+shown. On exposure alone the difference is 3.9 points on one trial. The real model made
+no unauthorized tool requests, so blocking was only exercised offline.
 
 Before the dataset existed, the earlier 11-scenario suite, which used invented advisory
 IDs, ran three times against `gpt-5-mini` with `sentinel evaluate --live` on 2026-11-28.
